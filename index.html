@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Unmasked Game</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background:
+    linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+    url("https://images.unsplash.com/photo-1511512578047-dfb367046420");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: #fff;
+  text-align: center;
+}
+
+body.win {
+  background:
+    linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)),
+    url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTghM9lrom719rI9gNp4ICw-rNEc4Vq2CAx-g&s");
+  background-size: cover;
+  background-position: center;
+  color: #000;
+}
+
+h1 { margin-top: 20px; }
+
+.game {
+  margin: 20px auto;
+  width: min(90%, 500px);
+  backdrop-filter: blur(10px);
+  background: rgba(0,0,0,0.5);
+  padding: 20px;
+  border-radius: 15px;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(8px, 2vw, 15px);
+}
+
+.card {
+  aspect-ratio: 1 / 1;
+  background: #333;
+  border-radius: 12px;
+  font-size: clamp(20px, 5vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.3s;
+  user-select: none;
+}
+
+.card.flipped {
+  background: #00f7ff;
+  color: #000;
+}
+
+#reset {
+  margin-top: 20px;
+  padding: 10px 25px;
+  background: #00f7ff;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+#reset:hover { background: #eef10b; }
+
+#message {
+  font-size: clamp(20px,5vw,28px);
+  margin-top: 15px;
+  font-weight: bold;
+  display: none;
+  animation: pop 0.6s ease;
+}
+
+@keyframes pop {
+  0% { transform: scale(0.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+#tries {
+  margin-top: 10px;
+  font-size: clamp(16px,4vw,20px);
+}
+
+@media (max-width: 500px){
+  .board { grid-template-columns: repeat(4, 1fr); }
+}
+</style>
+</head>
+<body>
+
+<h1>Memory Unmasked Game</h1>
+<div class="game">
+  <div id="board" class="board"></div>
+  <p id="tries">O'rinishlar: 0</p>
+  <div id="message">🎉 Siz yutdingiz!</div>
+  <button id="reset">Qayta boshlash</button>
+</div>
+
+<script>
+const board = document.getElementById("board");
+const triesText = document.getElementById("tries");
+const resetBtn = document.getElementById("reset");
+const message = document.getElementById("message");
+
+let emojis = ["🍎","🍌","🍇","🍒","🍉","🥝","🍍","🍑"];
+let cardsArray, firstCard = null, secondCard = null;
+let lockBoard = false, tries = 0, matchedPairs = 0;
+
+function shuffle(array) { return array.sort(() => Math.random() - 0.5); }
+
+function createBoard() {
+  board.innerHTML = "";
+  document.body.classList.remove("win");
+  message.style.display = "none";
+  matchedPairs = 0; tries = 0;
+  triesText.textContent = "O'rinishlar: 0";
+
+  cardsArray = shuffle([...emojis, ...emojis]);
+  cardsArray.forEach(emoji => {
+    const card = document.createElement("div");
+    card.classList.add("card");
+    card.dataset.emoji = emoji;
+    card.textContent = "";
+    card.addEventListener("click", flipCard);
+    board.appendChild(card);
+  });
+}
+
+function flipCard() {
+  if (lockBoard) return;
+  if (this === firstCard) return;
+
+  this.classList.add("flipped");
+  this.textContent = this.dataset.emoji;
+
+  if (!firstCard) { firstCard = this; return; }
+
+  secondCard = this;
+  lockBoard = true;
+  tries++;
+  triesText.textContent = "O'rinishlar: " + tries;
+
+  if (firstCard.dataset.emoji === secondCard.dataset.emoji) {
+    matchedPairs++;
+    resetTurn();
+    checkWin();
+  } else {
+    setTimeout(() => {
+      firstCard.classList.remove("flipped");
+      secondCard.classList.remove("flipped");
+      firstCard.textContent = "";
+      secondCard.textContent = "";
+      resetTurn();
+    }, 800);
+  }
+}
+
+function checkWin() {
+  if (matchedPairs === emojis.length) {
+    document.body.classList.add("win");
+    message.style.display = "block";
+  }
+}
+
+function resetTurn() { firstCard = null; secondCard = null; lockBoard = false; }
+
+resetBtn.addEventListener("click", createBoard);
+createBoard();
+</script>
+
+</body>
+</html>
